@@ -1,5 +1,8 @@
 
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 final supabase = Supabase.instance.client;
@@ -88,9 +91,7 @@ class _AuthGateState extends State<AuthGate> {
                 ConnectionState.waiting) {
               return const Scaffold(
                 body: Center(
-                  child: CircularProgressIndicator(
-                    color: Colors.green,
-                  ),
+                  child: CircularProgressIndicator(),
                 ),
               );
             }
@@ -102,7 +103,6 @@ class _AuthGateState extends State<AuthGate> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text('অ্যাকাউন্ট যাচাই করা যায়নি।'),
-                      const SizedBox(height: 12),
                       ElevatedButton(
                         onPressed: () async {
                           await supabase.auth.signOut();
@@ -151,6 +151,14 @@ String phoneToEmail(String phone) {
   return '$phone@login.sobardokan.invalid';
 }
 
+// ================= COMMON MESSAGE =================
+
+void showAppMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(message)),
+  );
+}
+
 // ================= LOGIN / REGISTER =================
 
 class LoginPage extends StatefulWidget {
@@ -180,7 +188,6 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> submit() async {
     if (loading) return;
-
     setState(() => loading = true);
 
     try {
@@ -214,7 +221,7 @@ class _LoginPageState extends State<LoginPage> {
         if (result.session == null) {
           throw Exception(
             'অ্যাকাউন্ট তৈরি হয়েছে। Supabase Authentication থেকে '
-            'Email Confirmation বন্ধ করুন, তারপর লগইন করুন।',
+            'Email Confirmation বন্ধ করে লগইন করুন।',
           );
         }
 
@@ -226,12 +233,7 @@ class _LoginPageState extends State<LoginPage> {
         });
 
         if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে।'),
-          ),
-        );
+        showAppMessage(context, 'অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে।');
       } else {
         await supabase.auth.signInWithPassword(
           email: email,
@@ -239,29 +241,23 @@ class _LoginPageState extends State<LoginPage> {
         );
       }
     } on AuthException catch (e) {
-      showMessage(e.message);
+      if (mounted) showAppMessage(context, e.message);
     } catch (e) {
-      showMessage(e.toString().replaceFirst('Exception: ', ''));
-    } finally {
       if (mounted) {
-        setState(() => loading = false);
+        showAppMessage(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
+        );
       }
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
-  }
-
-  void showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
   }
 
   void openAdminLogin() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => const AdminLoginPage(),
-      ),
+      MaterialPageRoute(builder: (_) => const AdminLoginPage()),
     );
   }
 
@@ -305,7 +301,6 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-
                   if (isRegister)
                     TextField(
                       controller: nameController,
@@ -315,9 +310,7 @@ class _LoginPageState extends State<LoginPage> {
                         border: OutlineInputBorder(),
                       ),
                     ),
-
                   if (isRegister) const SizedBox(height: 14),
-
                   TextField(
                     controller: phoneController,
                     keyboardType: TextInputType.phone,
@@ -329,7 +322,6 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-
                   TextField(
                     controller: passwordController,
                     obscureText: hidePassword,
@@ -339,9 +331,7 @@ class _LoginPageState extends State<LoginPage> {
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
                         onPressed: () {
-                          setState(() {
-                            hidePassword = !hidePassword;
-                          });
+                          setState(() => hidePassword = !hidePassword);
                         },
                         icon: Icon(
                           hidePassword
@@ -351,7 +341,6 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ),
-
                   if (isRegister) ...[
                     const SizedBox(height: 16),
                     const Align(
@@ -382,9 +371,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ],
-
                   const SizedBox(height: 22),
-
                   SizedBox(
                     width: double.infinity,
                     height: 50,
@@ -400,14 +387,11 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                     ),
                   ),
-
                   TextButton(
                     onPressed: loading
                         ? null
                         : () {
-                            setState(() {
-                              isRegister = !isRegister;
-                            });
+                            setState(() => isRegister = !isRegister);
                           },
                     child: Text(
                       isRegister
@@ -415,9 +399,7 @@ class _LoginPageState extends State<LoginPage> {
                           : 'নতুন অ্যাকাউন্ট খুলুন',
                     ),
                   ),
-
                   const Divider(height: 30),
-
                   TextButton.icon(
                     onPressed: openAdminLogin,
                     icon: const Icon(Icons.admin_panel_settings),
@@ -464,9 +446,7 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(titles[selectedIndex]),
-      ),
+      appBar: AppBar(title: Text(titles[selectedIndex])),
       body: IndexedStack(
         index: selectedIndex,
         children: pages,
@@ -516,6 +496,7 @@ class StoreHomePage extends StatefulWidget {
 class _StoreHomePageState extends State<StoreHomePage> {
   final searchController = TextEditingController();
   String search = '';
+  int marketIndex = 0;
 
   Future<List<Map<String, dynamic>>> loadProducts() async {
     final data = await supabase
@@ -534,6 +515,8 @@ class _StoreHomePageState extends State<StoreHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final wholesale = marketIndex == 1;
+
     return RefreshIndicator(
       onRefresh: () async {
         setState(() {});
@@ -560,13 +543,32 @@ class _StoreHomePageState extends State<StoreHomePage> {
                 ),
                 SizedBox(height: 7),
                 Text(
-                  'এক জায়গায় খুঁজুন আপনার প্রয়োজনীয় পণ্য।',
+                  'আপনার প্রয়োজনীয় পণ্য কিনুন এক জায়গায়।',
                   style: TextStyle(color: Colors.white),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(
+                value: 0,
+                label: Text('খুচরা বাজার'),
+                icon: Icon(Icons.shopping_bag),
+              ),
+              ButtonSegment(
+                value: 1,
+                label: Text('পাইকারি বাজার'),
+                icon: Icon(Icons.warehouse),
+              ),
+            ],
+            selected: {marketIndex},
+            onSelectionChanged: (value) {
+              setState(() => marketIndex = value.first);
+            },
+          ),
+          const SizedBox(height: 16),
           TextField(
             controller: searchController,
             onChanged: (value) {
@@ -581,9 +583,9 @@ class _StoreHomePageState extends State<StoreHomePage> {
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'সাম্প্রতিক পণ্য',
-            style: TextStyle(
+          Text(
+            wholesale ? 'পাইকারি পণ্য' : 'খুচরা পণ্য',
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
@@ -611,14 +613,19 @@ class _StoreHomePageState extends State<StoreHomePage> {
                 final name = (product['product_name'] ?? '')
                     .toString()
                     .toLowerCase();
-                return name.contains(search);
+
+                final hasPrice = wholesale
+                    ? product['wholesale_price'] != null
+                    : product['price'] != null;
+
+                return name.contains(search) && hasPrice;
               }).toList();
 
               if (filtered.isEmpty) {
                 return const Padding(
                   padding: EdgeInsets.all(25),
                   child: Center(
-                    child: Text('এখনো কোনো পণ্য পাওয়া যায়নি।'),
+                    child: Text('এই বাজারে এখনো কোনো পণ্য নেই।'),
                   ),
                 );
               }
@@ -630,12 +637,15 @@ class _StoreHomePageState extends State<StoreHomePage> {
                 gridDelegate:
                     const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
-                  childAspectRatio: 0.76,
+                  childAspectRatio: 0.70,
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
                 ),
                 itemBuilder: (context, index) {
-                  return ProductCard(product: filtered[index]);
+                  return ProductCard(
+                    product: filtered[index],
+                    wholesale: wholesale,
+                  );
                 },
               );
             },
@@ -650,12 +660,22 @@ class _StoreHomePageState extends State<StoreHomePage> {
 
 class ProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
+  final bool wholesale;
 
-  const ProductCard({super.key, required this.product});
+  const ProductCard({
+    super.key,
+    required this.product,
+    required this.wholesale,
+  });
 
   @override
   Widget build(BuildContext context) {
     final image = product['image_url']?.toString();
+    final price = wholesale
+        ? product['wholesale_price']
+        : product['price'];
+
+    final minQty = product['wholesale_min_qty'] ?? 1;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -670,10 +690,7 @@ class ProductCard extends StatelessWidget {
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) {
                       return const Center(
-                        child: Icon(
-                          Icons.image_not_supported,
-                          size: 45,
-                        ),
+                        child: Icon(Icons.image_not_supported, size: 45),
                       );
                     },
                   )
@@ -694,14 +711,373 @@ class ProductCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '৳ ${product['price'] ?? '0'}',
+                  '৳ $price / পিস',
                   style: const TextStyle(
                     color: Colors.green,
                     fontWeight: FontWeight.bold,
                     fontSize: 17,
                   ),
                 ),
+                if (wholesale)
+                  Text(
+                    'সর্বনিম্ন $minQty পিস',
+                    style: const TextStyle(
+                      color: Colors.blue,
+                      fontSize: 12,
+                    ),
+                  ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ================= ADD PRODUCT =================
+
+class AddProductPage extends StatefulWidget {
+  const AddProductPage({super.key});
+
+  @override
+  State<AddProductPage> createState() => _AddProductPageState();
+}
+
+class _AddProductPageState extends State<AddProductPage> {
+  final nameController = TextEditingController();
+  final retailController = TextEditingController();
+  final wholesaleController = TextEditingController();
+  final minQtyController = TextEditingController(text: '20');
+  final descriptionController = TextEditingController();
+
+  final picker = ImagePicker();
+
+  File? selectedImage;
+  bool loading = false;
+  String category = 'অন্যান্য';
+
+  final categories = const [
+    'ইলেকট্রনিক্স',
+    'কাপড় ও ফ্যাশন',
+    'খাবার ও মুদি',
+    'কৃষি পণ্য',
+    'মোবাইল ও কম্পিউটার',
+    'ঘর ও আসবাবপত্র',
+    'প্রসাধনী',
+    'অন্যান্য',
+  ];
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    retailController.dispose();
+    wholesaleController.dispose();
+    minQtyController.dispose();
+    descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> chooseImage() async {
+    try {
+      final image = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 80,
+        maxWidth: 1400,
+      );
+
+      if (image != null) {
+        setState(() => selectedImage = File(image.path));
+      }
+    } catch (e) {
+      if (mounted) {
+        showAppMessage(context, 'ছবি নির্বাচন করা যায়নি: $e');
+      }
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> loadMyShops() async {
+    final user = supabase.auth.currentUser!;
+
+    final data = await supabase
+        .from('shop_applications')
+        .select('id, shop_name')
+        .eq('owner_user_id', user.id)
+        .eq('status', 'approved');
+
+    return List<Map<String, dynamic>>.from(data);
+  }
+
+  Future<void> saveProduct() async {
+    if (loading) return;
+
+    try {
+      final name = nameController.text.trim();
+      final retailText = retailController.text.trim();
+      final wholesaleText = wholesaleController.text.trim();
+      final minText = minQtyController.text.trim();
+
+      if (name.isEmpty) {
+        throw Exception('পণ্যের নাম লিখুন।');
+      }
+
+      if (retailText.isEmpty && wholesaleText.isEmpty) {
+        throw Exception('খুচরা অথবা পাইকারি অন্তত একটি দাম দিন।');
+      }
+
+      final retail = retailText.isEmpty
+          ? null
+          : double.tryParse(retailText);
+
+      final wholesale = wholesaleText.isEmpty
+          ? null
+          : double.tryParse(wholesaleText);
+
+      if (retailText.isNotEmpty && (retail == null || retail <= 0)) {
+        throw Exception('সঠিক খুচরা দাম লিখুন।');
+      }
+
+      if (wholesaleText.isNotEmpty &&
+          (wholesale == null || wholesale <= 0)) {
+        throw Exception('সঠিক পাইকারি দাম লিখুন।');
+      }
+
+      int? minQty;
+
+      if (wholesale != null) {
+        minQty = int.tryParse(minText);
+
+        if (minQty == null || minQty < 1) {
+          throw Exception('পাইকারি সর্বনিম্ন পরিমাণ সঠিকভাবে লিখুন।');
+        }
+      }
+
+      if (selectedImage == null) {
+        throw Exception('পণ্যের ছবি নির্বাচন করুন।');
+      }
+
+      setState(() => loading = true);
+
+      final shops = await loadMyShops();
+
+      if (shops.isEmpty) {
+        throw Exception('আপনার কোনো অনুমোদিত দোকান পাওয়া যায়নি।');
+      }
+
+      if (!mounted) return;
+
+      final selectedShop = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('দোকান নির্বাচন করুন'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: shops.map((shop) {
+                return ListTile(
+                  leading: const Icon(Icons.store, color: Colors.green),
+                  title: Text(shop['shop_name'].toString()),
+                  onTap: () => Navigator.pop(dialogContext, shop),
+                );
+              }).toList(),
+            ),
+          );
+        },
+      );
+
+      if (selectedShop == null) {
+        setState(() => loading = false);
+        return;
+      }
+
+      final shopId = selectedShop['id'];
+      final userId = supabase.auth.currentUser!.id;
+
+      final extension = selectedImage!.path.split('.').last.toLowerCase();
+      final safeExtension = ['jpg', 'jpeg', 'png', 'webp']
+              .contains(extension)
+          ? extension
+          : 'jpg';
+
+      final fileName =
+          '$shopId/${DateTime.now().microsecondsSinceEpoch}.$safeExtension';
+
+      final contentType = safeExtension == 'png'
+          ? 'image/png'
+          : safeExtension == 'webp'
+              ? 'image/webp'
+              : 'image/jpeg';
+
+      await supabase.storage
+          .from('product-images')
+          .upload(
+            fileName,
+            selectedImage!,
+            fileOptions: FileOptions(
+              contentType: contentType,
+              upsert: false,
+            ),
+          );
+
+      final imageUrl = supabase.storage
+          .from('product-images')
+          .getPublicUrl(fileName);
+
+      await supabase.from('products').insert({
+        'shop_id': shopId,
+        'product_name': name,
+        'price': retail,
+        'wholesale_price': wholesale,
+        'wholesale_min_qty': minQty,
+        'description': descriptionController.text.trim(),
+        'image_url': imageUrl,
+        'category': category,
+      });
+
+      if (!mounted) return;
+
+      showAppMessage(context, 'পণ্য সফলভাবে যোগ হয়েছে।');
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        showAppMessage(
+          context,
+          'পণ্য যোগ করা যায়নি: ${e.toString().replaceFirst('Exception: ', '')}',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Widget priceField(
+    TextEditingController controller,
+    String label,
+  ) {
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+      ],
+      decoration: InputDecoration(
+        labelText: label,
+        prefixText: '৳ ',
+        border: const OutlineInputBorder(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('নতুন পণ্য যোগ করুন')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          GestureDetector(
+            onTap: chooseImage,
+            child: Container(
+              height: 190,
+              decoration: BoxDecoration(
+                color: Colors.green.shade50,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.green),
+              ),
+              child: selectedImage == null
+                  ? const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.add_a_photo, size: 45, color: Colors.green),
+                        SizedBox(height: 8),
+                        Text('গ্যালারি থেকে পণ্যের ছবি নির্বাচন করুন'),
+                      ],
+                    )
+                  : ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.file(
+                        selectedImage!,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            controller: nameController,
+            decoration: const InputDecoration(
+              labelText: 'পণ্যের নাম',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            value: category,
+            decoration: const InputDecoration(
+              labelText: 'ক্যাটাগরি',
+              border: OutlineInputBorder(),
+            ),
+            items: categories.map((item) {
+              return DropdownMenuItem(
+                value: item,
+                child: Text(item),
+              );
+            }).toList(),
+            onChanged: (value) {
+              if (value != null) setState(() => category = value);
+            },
+          ),
+          const SizedBox(height: 18),
+          const Text(
+            'খুচরা বাজার',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          priceField(retailController, 'খুচরা দাম (প্রতি পিস)'),
+          const SizedBox(height: 18),
+          const Text(
+            'পাইকারি বাজার',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          priceField(wholesaleController, 'পাইকারি দাম (প্রতি পিস)'),
+          const SizedBox(height: 14),
+          TextField(
+            controller: minQtyController,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            decoration: const InputDecoration(
+              labelText: 'পাইকারি সর্বনিম্ন অর্ডার (পিস)',
+              helperText: 'যেমন: ২০ পিস',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 18),
+          TextField(
+            controller: descriptionController,
+            maxLines: 4,
+            decoration: const InputDecoration(
+              labelText: 'পণ্যের বিবরণ',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 22),
+          SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: loading ? null : saveProduct,
+              icon: loading
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.cloud_upload),
+              label: Text(loading ? 'আপলোড হচ্ছে...' : 'পণ্য যোগ করুন'),
             ),
           ),
         ],
@@ -871,9 +1247,7 @@ class ShopDetailsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(shop['shop_name'] ?? 'দোকান'),
-      ),
+      appBar: AppBar(title: Text(shop['shop_name'] ?? 'দোকান')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -950,19 +1324,15 @@ class _ProfilePageState extends State<ProfilePage> {
     final user = supabase.auth.currentUser;
     if (user == null) return null;
 
-    final data = await supabase
+    return await supabase
         .from('user_profiles')
         .select()
         .eq('id', user.id)
         .maybeSingle();
-
-    return data;
   }
 
   Future<void> refreshProfile() async {
-    setState(() {
-      profileFuture = loadProfile();
-    });
+    setState(() => profileFuture = loadProfile());
   }
 
   Future<void> applyForShop() async {
@@ -982,21 +1352,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   TextField(
                     controller: nameController,
-                    decoration: const InputDecoration(
-                      labelText: 'আপনার নাম',
-                    ),
+                    decoration: const InputDecoration(labelText: 'আপনার নাম'),
                   ),
                   TextField(
                     controller: shopController,
-                    decoration: const InputDecoration(
-                      labelText: 'দোকানের নাম',
-                    ),
+                    decoration: const InputDecoration(labelText: 'দোকানের নাম'),
                   ),
                   TextField(
                     controller: addressController,
-                    decoration: const InputDecoration(
-                      labelText: 'দোকানের ঠিকানা',
-                    ),
+                    decoration: const InputDecoration(labelText: 'দোকানের ঠিকানা'),
                   ),
                 ],
               ),
@@ -1020,7 +1384,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (nameController.text.trim().isEmpty ||
           shopController.text.trim().isEmpty ||
           addressController.text.trim().isEmpty) {
-        showMessage('সব তথ্য পূরণ করুন।');
+        showAppMessage(context, 'সব তথ্য পূরণ করুন।');
         return;
       }
 
@@ -1041,7 +1405,7 @@ class _ProfilePageState extends State<ProfilePage> {
           .maybeSingle();
 
       if (existing != null) {
-        showMessage('আপনার একটি আবেদন ইতিমধ্যে অপেক্ষমাণ আছে।');
+        showAppMessage(context, 'আপনার একটি আবেদন ইতিমধ্যে অপেক্ষমাণ আছে।');
         return;
       }
 
@@ -1054,9 +1418,11 @@ class _ProfilePageState extends State<ProfilePage> {
         'owner_user_id': user.id,
       });
 
-      showMessage('দোকানের আবেদন জমা হয়েছে। অনুমোদনের অপেক্ষা করুন।');
+      if (mounted) {
+        showAppMessage(context, 'দোকানের আবেদন জমা হয়েছে। অনুমোদনের অপেক্ষা করুন।');
+      }
     } catch (e) {
-      showMessage('আবেদন জমা হয়নি: $e');
+      if (mounted) showAppMessage(context, 'আবেদন জমা হয়নি: $e');
     } finally {
       nameController.dispose();
       shopController.dispose();
@@ -1064,11 +1430,15 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
-  void showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+  Future<void> openAddProduct() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const AddProductPage()),
     );
+
+    if (result == true && mounted) {
+      showAppMessage(context, 'পণ্য যোগ সম্পন্ন হয়েছে।');
+    }
   }
 
   Future<void> logout() async {
@@ -1121,11 +1491,7 @@ class _ProfilePageState extends State<ProfilePage> {
               const CircleAvatar(
                 radius: 43,
                 backgroundColor: Colors.green,
-                child: Icon(
-                  Icons.person,
-                  color: Colors.white,
-                  size: 48,
-                ),
+                child: Icon(Icons.person, color: Colors.white, size: 48),
               ),
               const SizedBox(height: 15),
               Center(
@@ -1140,7 +1506,6 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 8),
               Center(child: Text(phone)),
               const SizedBox(height: 25),
-
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.person),
@@ -1150,19 +1515,25 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               ),
-
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.store),
                   title: const Text('দোকান খুলুন'),
-                  subtitle: const Text(
-                    'আপনার দোকানের জন্য আবেদন করুন',
-                  ),
+                  subtitle: const Text('আপনার দোকানের জন্য আবেদন করুন'),
                   trailing: const Icon(Icons.arrow_forward_ios),
                   onTap: applyForShop,
                 ),
               ),
-
+              if (type == 'shop_owner')
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.add_box, color: Colors.green),
+                    title: const Text('নতুন পণ্য যোগ করুন'),
+                    subtitle: const Text('খুচরা ও পাইকারি দামে পণ্য বিক্রি করুন'),
+                    trailing: const Icon(Icons.arrow_forward_ios),
+                    onTap: openAddProduct,
+                  ),
+                ),
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.refresh),
@@ -1170,16 +1541,12 @@ class _ProfilePageState extends State<ProfilePage> {
                   onTap: refreshProfile,
                 ),
               ),
-
               const SizedBox(height: 20),
-
               FilledButton.icon(
                 onPressed: logout,
                 icon: const Icon(Icons.logout),
                 label: const Text('লগআউট'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.red,
-                ),
+                style: FilledButton.styleFrom(backgroundColor: Colors.red),
               ),
             ],
           ),
@@ -1213,7 +1580,6 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
 
   Future<void> login() async {
     if (loading) return;
-
     setState(() => loading = true);
 
     try {
@@ -1239,25 +1605,19 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         throw Exception('আপনার অ্যাডমিন অনুমতি নেই।');
       }
 
-      if (!mounted) return;
-
-      Navigator.pop(context);
+      if (mounted) Navigator.pop(context);
     } on AuthException catch (e) {
-      showMessage(e.message);
+      if (mounted) showAppMessage(context, e.message);
     } catch (e) {
-      showMessage(e.toString().replaceFirst('Exception: ', ''));
-    } finally {
       if (mounted) {
-        setState(() => loading = false);
+        showAppMessage(
+          context,
+          e.toString().replaceFirst('Exception: ', ''),
+        );
       }
+    } finally {
+      if (mounted) setState(() => loading = false);
     }
-  }
-
-  void showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
   }
 
   @override
@@ -1292,9 +1652,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
               child: FilledButton(
                 onPressed: loading ? null : login,
                 child: loading
-                    ? const CircularProgressIndicator(
-                        color: Colors.white,
-                      )
+                    ? const CircularProgressIndicator(color: Colors.white)
                     : const Text('লগইন'),
               ),
             ),
@@ -1311,8 +1669,7 @@ class AdminDashboardPage extends StatefulWidget {
   const AdminDashboardPage({super.key});
 
   @override
-  State<AdminDashboardPage> createState() =>
-      _AdminDashboardPageState();
+  State<AdminDashboardPage> createState() => _AdminDashboardPageState();
 }
 
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
@@ -1334,9 +1691,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   }
 
   void refreshApplications() {
-    setState(() {
-      applicationsFuture = loadApplications();
-    });
+    setState(() => applicationsFuture = loadApplications());
   }
 
   Future<void> updateStatus(int id, String status) async {
@@ -1351,21 +1706,17 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
       refreshApplications();
 
-      showMessage(
-        status == 'approved'
-            ? 'দোকান অনুমোদন করা হয়েছে।'
-            : 'আবেদন বাতিল করা হয়েছে।',
-      );
+      if (mounted) {
+        showAppMessage(
+          context,
+          status == 'approved'
+              ? 'দোকান অনুমোদন করা হয়েছে।'
+              : 'আবেদন বাতিল করা হয়েছে।',
+        );
+      }
     } catch (e) {
-      showMessage('পরিবর্তন করা যায়নি: $e');
+      if (mounted) showAppMessage(context, 'পরিবর্তন করা যায়নি: $e');
     }
-  }
-
-  void showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
   }
 
   Future<void> logout() async {
@@ -1421,20 +1772,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     ),
                     title: Text(
                       'মোট দোকানের আবেদন: ${applications.length}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     subtitle: Text('অনুমোদনের অপেক্ষায়: $pendingCount'),
                   ),
                 ),
               ),
-
               Expanded(
                 child: applications.isEmpty
-                    ? const Center(
-                        child: Text('কোনো দোকানের আবেদন নেই।'),
-                      )
+                    ? const Center(child: Text('কোনো দোকানের আবেদন নেই।'))
                     : ListView.builder(
                         padding: const EdgeInsets.all(12),
                         itemCount: applications.length,
@@ -1448,8 +1794,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             child: Padding(
                               padding: const EdgeInsets.all(14),
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     item['shop_name'] ?? '',
@@ -1459,13 +1804,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                                     ),
                                   ),
                                   const SizedBox(height: 7),
-                                  Text(
-                                    'মালিক: ${item['owner_name'] ?? ''}',
-                                  ),
+                                  Text('মালিক: ${item['owner_name'] ?? ''}'),
                                   Text('ফোন: ${item['phone'] ?? ''}'),
-                                  Text(
-                                    'ঠিকানা: ${item['address'] ?? ''}',
-                                  ),
+                                  Text('ঠিকানা: ${item['address'] ?? ''}'),
                                   const SizedBox(height: 8),
                                   Text(
                                     'অবস্থা: $status',
@@ -1478,7 +1819,6 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-
                                   if (status == 'pending') ...[
                                     const SizedBox(height: 12),
                                     Row(
@@ -1486,10 +1826,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                                         Expanded(
                                           child: FilledButton(
                                             onPressed: () =>
-                                                updateStatus(
-                                              id,
-                                              'approved',
-                                            ),
+                                                updateStatus(id, 'approved'),
                                             child: const Text('অনুমোদন'),
                                           ),
                                         ),
@@ -1497,10 +1834,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                                         Expanded(
                                           child: OutlinedButton(
                                             onPressed: () =>
-                                                updateStatus(
-                                              id,
-                                              'rejected',
-                                            ),
+                                                updateStatus(id, 'rejected'),
                                             child: const Text('বাতিল'),
                                           ),
                                         ),
