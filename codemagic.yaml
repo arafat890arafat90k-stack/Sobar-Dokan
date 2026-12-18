@@ -13,41 +13,34 @@ workflows:
       - name: Generate Android project files
         script: flutter create --platforms=android .
 
-      - name: Disable broken Android Lint task
+      - name: Disable Android Lint crash
         script: |
           python3 - <<'PY'
           from pathlib import Path
 
-          candidates = [
-              Path("android/app/build.gradle.kts"),
-              Path("android/app/build.gradle"),
-          ]
+          p = Path("android/build.gradle.kts")
+          if not p.exists():
+              p = Path("android/build.gradle")
 
-          gradle_file = next(
-              (p for p in candidates if p.exists()),
-              None
-          )
+          if not p.exists():
+              raise Exception("Android Gradle file not found")
 
-          if gradle_file is None:
-              raise Exception("Android app Gradle file not found")
+          s = p.read_text()
 
-          content = gradle_file.read_text()
-
-          fix = '''
-          tasks.configureEach {
-              if (name == "lintVitalAnalyzeRelease") {
-                  enabled = false
+          block = """
+          subprojects {
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) {
+                      enabled = false
+                  }
               }
           }
-          '''
+          """
 
-          if "lintVitalAnalyzeRelease" not in content:
-              gradle_file.write_text(
-                  content.rstrip() + "\n\n" + fix + "\n"
-              )
+          if "name.startsWith(\"lintVital\")" not in s:
+              p.write_text(s + "\n" + block)
 
-          print("Android Lint fix applied.")
-
+          print("Android Lint workaround added")
           PY
 
       - name: Add Android Internet Permission
